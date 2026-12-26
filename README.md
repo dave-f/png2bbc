@@ -8,7 +8,7 @@ To build on Linux:
 ```
 git clone https://github.com/dave-f/png2bbc.git
 cd png2bbc
-g++ -Wall *.cpp -o png2bbc
+g++ -O2 -Wall *.cpp -o png2bbc
 ```
 
 Or, on Microsoft Visual Studio, open up a Developer Command Prompt and:

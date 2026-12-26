@@ -12,9 +12,9 @@ public:
     ~ScreenByte() {}
 
     static constexpr std::array<uint8_t, 2> twoColourModeValues      = { 0, 1 };
-    static constexpr std::array<uint8_t, 4> fourColourModeValues     = { 0b00000, 0b00001, 0b10000, 0b10001 };
-    static constexpr std::array<uint8_t, 16> sixteenColourModeValues = { 0b00000000, 0b00000001, 0b00000100, 0b00000101, 0b00010000, 0b00010001, 0b00010100, 0b00010101,
-                                                                         0b01000000, 0b01000001, 0b01000100, 0b01000101, 0b01010000, 0b01010001, 0b01010100, 0b01010101 };
+    static constexpr std::array<uint8_t, 4> fourColourModeValues     = { 0x00, 0x01, 0x10, 0x11 };
+    static constexpr std::array<uint8_t, 16> sixteenColourModeValues = { 0x00, 0x01, 0x04, 0x05, 0x10, 0x11, 0x14, 0x15,
+                                                                         0x40, 0x41, 0x44, 0x45, 0x50, 0x51, 0x54, 0x55 };
 
     bool addPixel(uint8_t pixelValue)
     {
