@@ -493,12 +493,19 @@ bool processScript(const std::string& filename, std::set<std::string>& inputs, s
                 uint32_t h        = std::stoi(m[6].str());
                 uint32_t frames   = std::stoi(m[7].str());
 
-                if (m[8].str().find("BLOCK") != std::string::npos)
+                std::string dataOrderStr = m[9].str();
+
+                for (auto& c : dataOrderStr)
+                {
+                    c = toupper(c);
+                }
+
+                if (dataOrderStr == "BLOCK")
                 {
                     currentPixelOrder = PixelOrder::Block;
                     currentPixelOrderStr = "Block";
                 }
-                else if (m[8].str().find("PRESHIFTED") != std::string::npos)
+                else if (dataOrderStr == "PRESHIFTED")
                 {
                     currentPixelOrder = PixelOrder::PreshiftedLine;
                     currentPixelOrderStr = "Preshifted";
