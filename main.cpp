@@ -18,6 +18,7 @@ enum class PixelOrder : uint8_t
 {
     Line = 1,
     PreshiftedLine,
+    PreshiftedUniformLine,
     Block
 };
 
@@ -199,8 +200,9 @@ void processBlock(const std::shared_ptr<Image> theImage, uint32_t mode, std::sha
     }
 }
 
-// Produce a block of data in line format, useful for sprites
-void processSprite(const std::shared_ptr<Image> theImage, uint32_t mode, std::shared_ptr<std::vector<Colour>> theColours, std::shared_ptr<std::map<uint32_t,uint8_t>> customColours, const std::string& binFile, bool appendMode, uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t numShifts)
+// Produce a block of data in line format, useful for sprites.  If 'padRow' is set, every row gets an
+// extra byte even when not shifting, so that all preshifted copies are the same size
+void processSprite(const std::shared_ptr<Image> theImage, uint32_t mode, std::shared_ptr<std::vector<Colour>> theColours, std::shared_ptr<std::map<uint32_t,uint8_t>> customColours, const std::string& binFile, bool appendMode, uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t numShifts, bool padRow)
 {
     std::fstream outFile;
     ScreenByte currentByte(mode);
@@ -234,10 +236,10 @@ void processSprite(const std::shared_ptr<Image> theImage, uint32_t mode, std::sh
 
     for (uint32_t j = y; j < y + h; ++j)
     {
-        // If we are shifting, write extra black pixels into each row
+        // If we are shifting or padding, write extra black pixels into each row
         ptrdiff_t blackPixelValue;
 
-        if (numShifts>0)
+        if (numShifts>0 || padRow)
         {
             auto it = std::find(theColours->begin(), theColours->end(), Colour::BBCColour::Black);
 
@@ -316,8 +318,8 @@ void processSprite(const std::shared_ptr<Image> theImage, uint32_t mode, std::sh
             }
         }
 
-        // Check if there's any residual pixels to write
-        if ((numShifts > 0) && !currentByte.isEmpty())
+        // Check if there's any residual pixels to write, or a whole black byte if padding an unshifted row
+        if (padRow || ((numShifts > 0) && !currentByte.isEmpty()))
         {
             while (!currentByte.addPixel(blackPixelValue))
                 ;
@@ -362,8 +364,8 @@ bool processScript(const std::string& filename, std::set<std::string>& inputs, s
         std::regex rxColoursCommand(R"([[:space:]]*COLOURS[[:space:]]+(.*))",std::regex_constants::icase);
         // IMAGE <filename>
         std::regex rxImageCommand(R"([[:space:]]*IMAGE[[:space:]]+([^[:space:]]+).*)",std::regex_constants::icase);
-        // CREATE-FILE / APPEND-FILE <filename> FROM-DATA <x> <y> <w> <h> <num-frames> [DATA-ORDER <BLOCK | LINE | PRESHIFTED>]
-        std::regex rxCreateCommand(R"([[:space:]]*(CREATE-FILE|APPEND-FILE)[[:space:]]+([^[:space:]]+)[[:space:]]+FROM-DATA[[:space:]]+([0-9]+)[[:space:]]+([0-9]+)[[:space:]]+([0-9]+)[[:space:]]+([0-9]+)[[:space:]]+([0-9]+)([[:space:]]+DATA-ORDER[[:space:]]+(BLOCK|LINE|PRESHIFTED))?.*)",std::regex_constants::icase);
+        // CREATE-FILE / APPEND-FILE <filename> FROM-DATA <x> <y> <w> <h> <num-frames> [DATA-ORDER <BLOCK | LINE | PRESHIFTED | PRESHIFTED-UNIFORM>]
+        std::regex rxCreateCommand(R"([[:space:]]*(CREATE-FILE|APPEND-FILE)[[:space:]]+([^[:space:]]+)[[:space:]]+FROM-DATA[[:space:]]+([0-9]+)[[:space:]]+([0-9]+)[[:space:]]+([0-9]+)[[:space:]]+([0-9]+)[[:space:]]+([0-9]+)([[:space:]]+DATA-ORDER[[:space:]]+(BLOCK|LINE|PRESHIFTED-UNIFORM|PRESHIFTED))?.*)",std::regex_constants::icase);
         // CUSTOM-COLOUR <hex-colour> <colour-number>
         std::regex rxCustomColourCommand(R"([[:space:]]*CUSTOM-COLOUR[[:space:]]+([[:xdigit:]]{6})[[:space:]]+([0-9]{1,2}).*)",std::regex_constants::icase);
         // CUSTOM-NULA-COLOURS <x> <y> <number> <step> [start-index] [FILE <filename>]
@@ -505,6 +507,11 @@ bool processScript(const std::string& filename, std::set<std::string>& inputs, s
                     currentPixelOrder = PixelOrder::Block;
                     currentPixelOrderStr = "Block";
                 }
+                else if (dataOrderStr == "PRESHIFTED-UNIFORM")
+                {
+                    currentPixelOrder = PixelOrder::PreshiftedUniformLine;
+                    currentPixelOrderStr = "Preshifted Uniform";
+                }
                 else if (dataOrderStr == "PRESHIFTED")
                 {
                     currentPixelOrder = PixelOrder::PreshiftedLine;
@@ -525,8 +532,9 @@ bool processScript(const std::string& filename, std::set<std::string>& inputs, s
                         processBlock(currentImage, currentMode, currentColours, customColours, outputFile, appendMode, x, y, w, h, frames);
                     }
                 }
-                else if (currentPixelOrder == PixelOrder::PreshiftedLine)
+                else if (currentPixelOrder == PixelOrder::PreshiftedLine || currentPixelOrder == PixelOrder::PreshiftedUniformLine)
                 {
+                    bool padRow = (currentPixelOrder == PixelOrder::PreshiftedUniformLine);
                     auto ppb = Colour::getPixelsPerByteForMode(currentMode);
                     outputs.insert(outputFile);
 
@@ -538,7 +546,7 @@ bool processScript(const std::string& filename, std::set<std::string>& inputs, s
                             {
                                 bool createNewFile = ((appendMode == false) && (i == 0) && (f == 0));
 
-                                processSprite(currentImage, currentMode, currentColours, customColours, outputFile, !createNewFile, x, y, w, h, i);
+                                processSprite(currentImage, currentMode, currentColours, customColours, outputFile, !createNewFile, x, y, w, h, i, padRow);
                             }
 
                             x += w;
@@ -555,7 +563,7 @@ bool processScript(const std::string& filename, std::set<std::string>& inputs, s
                         {
                             bool createNewFile = ((appendMode == false) && (f == 0));
 
-                            processSprite(currentImage, currentMode, currentColours, customColours, outputFile, !createNewFile, x, y, w, h, 0);
+                            processSprite(currentImage, currentMode, currentColours, customColours, outputFile, !createNewFile, x, y, w, h, 0, false);
 
                             x += w;
                         }
