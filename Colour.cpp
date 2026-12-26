@@ -12,7 +12,7 @@ std::map<uint32_t, Colour::BBCColour> Colour::m_colourMap =
     {0xffffffff,BBCColour::White}
 };
 
-std::map<std::string, Colour::BBCColour> Colour::m_colourMapStr = 
+std::map<std::string, Colour::BBCColour> Colour::m_colourMapStr =
 {
     {"BLACK",   BBCColour::Black},
     {"RED",     BBCColour::Red},
@@ -27,7 +27,7 @@ std::map<std::string, Colour::BBCColour> Colour::m_colourMapStr =
 Colour::Colour(uint8_t r, uint8_t g, uint8_t b)
 {
     uint32_t key = (r << 24) | (g << 16) | (b << 8) | 0xff;
-    
+
     auto it = m_colourMap.find(key);
 
     if (it != m_colourMap.end())
@@ -55,7 +55,6 @@ Colour::Colour(uint32_t rawRGB)
         throw std::runtime_error("Invalid BBC Colour");
     }
 }
-
 
 Colour::Colour(const std::string& colourName)
 {

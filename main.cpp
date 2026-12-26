@@ -43,18 +43,18 @@ void processNulaPalette(const std::shared_ptr<Image> theImage, const std::string
     bool usingFile = !binFile.empty();
 
     if (usingFile)
-	{
-		outFile.exceptions(std::fstream::failbit | std::fstream::badbit);
-		try
-		{
-			outFile.open(binFile, appendMode ? (std::ios::app | std::ios::binary) : (std::ios::out | std::ios::binary));
-		}
-		catch (const std::exception& e)
-		{
-			std::string msg = "Problem opening file " + binFile + " (does the directory exist?)";
-			throw std::runtime_error(msg);
-		}
-	}
+    {
+        outFile.exceptions(std::fstream::failbit | std::fstream::badbit);
+        try
+        {
+            outFile.open(binFile, appendMode ? (std::ios::app | std::ios::binary) : (std::ios::out | std::ios::binary));
+        }
+        catch (const std::exception& e)
+        {
+            std::string msg = "Problem opening file " + binFile + " (does the directory exist?)";
+            throw std::runtime_error(msg);
+        }
+    }
 
     for (auto i = 0u; i < count; ++i)
     {
@@ -75,16 +75,16 @@ void processNulaPalette(const std::shared_ptr<Image> theImage, const std::string
         (*customColours)[pixel] = i+startIndex;
 
         if (usingFile)
-		{
-			outFile.write(reinterpret_cast<const char*>(&firstByte), 1);
-			outFile.write(reinterpret_cast<const char*>(&secondByte), 1);
-		}
+        {
+            outFile.write(reinterpret_cast<const char*>(&firstByte), 1);
+            outFile.write(reinterpret_cast<const char*>(&secondByte), 1);
+        }
     }
 
     if (usingFile)
-	{
-		outFile.close();
-	}
+    {
+        outFile.close();
+    }
 }
 
 // Produce a block of data in character row format, useful for tiles
@@ -92,7 +92,7 @@ void processBlock(const std::shared_ptr<Image> theImage, uint32_t mode, std::sha
 {
     std::fstream outFile;
     ScreenByte currentByte(mode);
-    
+
     outFile.exceptions(std::fstream::failbit | std::fstream::badbit);
     try
     {
@@ -116,15 +116,15 @@ void processBlock(const std::shared_ptr<Image> theImage, uint32_t mode, std::sha
         throw std::runtime_error("Block height not a multiple of eight");
     }
 
-	if ((x + w) > theImage->getWidth())
-	{
-		throw std::runtime_error("Sprite bounds are outside the image");
-	}
+    if ((x + w) > theImage->getWidth())
+    {
+        throw std::runtime_error("Sprite bounds are outside the image");
+    }
 
-	if ((y + h) > theImage->getHeight())
-	{
-		throw std::runtime_error("Sprite bounds are outside the image");
-	}
+    if ((y + h) > theImage->getHeight())
+    {
+        throw std::runtime_error("Sprite bounds are outside the image");
+    }
 
     auto blocksX  = w / ppb;
     auto blocksY  = h / 8;
@@ -139,7 +139,7 @@ void processBlock(const std::shared_ptr<Image> theImage, uint32_t mode, std::sha
                 {
                     for (uint32_t m = 0; m<ppb; ++m)
                     {
-						auto thisPixelX = x + (i * ppb) + m;
+                        auto thisPixelX = x + (i * ppb) + m;
                         auto thisPixelY = y + (j * 8) + n;
                         auto thisPixelRGB = theImage->getPixelRGB(thisPixelX, thisPixelY);
 
@@ -158,8 +158,8 @@ void processBlock(const std::shared_ptr<Image> theImage, uint32_t mode, std::sha
                         if (!usingCustomColour)
                         {
                             try
-							{
-								Colour thisPixel(thisPixelRGB);
+                            {
+                                Colour thisPixel(thisPixelRGB);
 
                                 auto it = std::find(theColours->begin(), theColours->end(), thisPixel);
 
@@ -171,18 +171,18 @@ void processBlock(const std::shared_ptr<Image> theImage, uint32_t mode, std::sha
                                 {
                                     throw std::runtime_error("Unsupported colour");
                                 }
-							}
-							catch (const std::exception& e)
-							{
-								std::string errorMsg = e.what();
+                            }
+                            catch (const std::exception& e)
+                            {
+                                std::string errorMsg = e.what();
                                 errorMsg += " (";
-								errorMsg += std::to_string(thisPixelX);
-								errorMsg += ",";
-								errorMsg += std::to_string(thisPixelY);
+                                errorMsg += std::to_string(thisPixelX);
+                                errorMsg += ",";
+                                errorMsg += std::to_string(thisPixelY);
                                 errorMsg += ")";
 
-								throw std::runtime_error(errorMsg);
-							}
+                                throw std::runtime_error(errorMsg);
+                            }
                         }
 
                         if (currentByte.addPixel(s))
@@ -224,12 +224,12 @@ void processSprite(const std::shared_ptr<Image> theImage, uint32_t mode, std::sh
 
     if ((x + w) > theImage->getWidth())
     {
-		throw std::runtime_error("Sprite bounds are outside the image");
+        throw std::runtime_error("Sprite bounds are outside the image");
     }
 
     if ((y + h) > theImage->getHeight())
     {
-		throw std::runtime_error("Sprite bounds are outside the image");
+        throw std::runtime_error("Sprite bounds are outside the image");
     }
 
     for (uint32_t j = y; j < y + h; ++j)
@@ -280,32 +280,32 @@ void processSprite(const std::shared_ptr<Image> theImage, uint32_t mode, std::sh
             if (!usingCustomColour)
             {
                 try
-				{
-					Colour thisPixel(thisPixelRGB);
+                {
+                    Colour thisPixel(thisPixelRGB);
 
-					// The colour must be expected
-					auto it = std::find(theColours->begin(), theColours->end(), thisPixel);
+                    // The colour must be expected
+                    auto it = std::find(theColours->begin(), theColours->end(), thisPixel);
 
-					if (it != theColours->end())
-					{
-						s = std::distance(theColours->begin(), it);
-					}
-					else
-					{
-						throw std::runtime_error("Unsupported colour");
-					}
-				}
-				catch (const std::exception& e)
-				{
-					std::string errorMsg = e.what();
-					errorMsg += " (";
-					errorMsg += std::to_string(i);
-					errorMsg += ",";
-					errorMsg += std::to_string(j);
-					errorMsg += ")";
+                    if (it != theColours->end())
+                    {
+                        s = std::distance(theColours->begin(), it);
+                    }
+                    else
+                    {
+                        throw std::runtime_error("Unsupported colour");
+                    }
+                }
+                catch (const std::exception& e)
+                {
+                    std::string errorMsg = e.what();
+                    errorMsg += " (";
+                    errorMsg += std::to_string(i);
+                    errorMsg += ",";
+                    errorMsg += std::to_string(j);
+                    errorMsg += ")";
 
-					throw std::runtime_error(errorMsg);
-				}
+                    throw std::runtime_error(errorMsg);
+                }
             }
 
             if (currentByte.addPixel(s))
@@ -366,7 +366,7 @@ bool processScript(const std::string& filename, std::set<std::string>& inputs, s
         std::regex rxCreateCommand(R"([[:space:]]*(CREATE-FILE|APPEND-FILE)[[:space:]]+([^[:space:]]+)[[:space:]]+FROM-DATA[[:space:]]+([0-9]+)[[:space:]]+([0-9]+)[[:space:]]+([0-9]+)[[:space:]]+([0-9]+)[[:space:]]+([0-9]+)([[:space:]]+DATA-ORDER[[:space:]]+(BLOCK|LINE|PRESHIFTED))?.*)",std::regex_constants::icase);
         // CUSTOM-COLOUR <hex-colour> <colour-number>
         std::regex rxCustomColourCommand(R"([[:space:]]*CUSTOM-COLOUR[[:space:]]+([[:xdigit:]]{6})[[:space:]]+([0-9]{1,2}).*)",std::regex_constants::icase);
-        // CUSTOM-NULA-COLOURS <x> <y> <number> <step> [start-index] [FILE <filename>] 
+        // CUSTOM-NULA-COLOURS <x> <y> <number> <step> [start-index] [FILE <filename>]
         std::regex rxCustomNulaColourCommand(R"([[:space:]]*CUSTOM-NULA-COLOURS[[:space:]]+([0-9]+)[[:space:]]+([0-9]+)[[:space:]]+([0-9]+)([[:space:]]+([0-9]+))([[:space:]]+([0-9]+))?([[:space:]]+FILE[[:space:]]+(.*))?.*)",std::regex_constants::icase);
 
         auto delim = (char) 0xa;
@@ -435,10 +435,10 @@ bool processScript(const std::string& filename, std::set<std::string>& inputs, s
                 std::string paletteFile;
 
                 if (m[8].matched && !m[9].str().empty())
-				{
+                {
                     paletteFile = m[9].str();
-					outputs.insert(paletteFile);
-				}
+                    outputs.insert(paletteFile);
+                }
 
                 if (buildFiles)
                 {
@@ -449,11 +449,11 @@ bool processScript(const std::string& filename, std::set<std::string>& inputs, s
                     uint32_t startIndex = m[6].matched ? std::stoi(m[7].str()) : 0;
 
                     processNulaPalette(currentImage, paletteFile, false, customColours, x, y, count, step, startIndex);
-                    
+
                     if (!paletteFile.empty())
-					{
-						std::cout << "Wrote NuLA palette to " << paletteFile << std::endl;
-					}
+                    {
+                        std::cout << "Wrote NuLA palette to " << paletteFile << std::endl;
+                    }
                 }
             }
             else if (std::regex_match(currentLine,m,rxCreateCommand))
@@ -521,10 +521,10 @@ bool processScript(const std::string& filename, std::set<std::string>& inputs, s
                 else if (currentPixelOrder == PixelOrder::PreshiftedLine)
                 {
                     auto ppb = Colour::getPixelsPerByteForMode(currentMode);
-					outputs.insert(outputFile);
+                    outputs.insert(outputFile);
 
-					if (buildFiles)
-					{
+                    if (buildFiles)
+                    {
                         for (auto f = 0u; f < frames; ++f)
                         {
                             for (uint32_t i = 0; i < ppb; ++i)
@@ -536,7 +536,7 @@ bool processScript(const std::string& filename, std::set<std::string>& inputs, s
 
                             x += w;
                         }
-					}
+                    }
                 }
                 else
                 {
@@ -546,7 +546,7 @@ bool processScript(const std::string& filename, std::set<std::string>& inputs, s
                     {
                         for (auto f = 0u; f < frames; ++f)
                         {
-							bool createNewFile = ((appendMode == false) && (f == 0));
+                            bool createNewFile = ((appendMode == false) && (f == 0));
 
                             processSprite(currentImage, currentMode, currentColours, customColours, outputFile, !createNewFile, x, y, w, h, 0);
 
@@ -624,32 +624,32 @@ int main(int argc, char** argv)
         else if ((argTwo == "-l" || argTwo == "-L"))
         {
             filename = argOne;
-			argType = ListingType::Outputs;
+            argType = ListingType::Outputs;
         }
         else if ((argOne == "-i" || argOne=="-I"))
         {
             filename = argTwo;
-			argType = ListingType::Inputs;
+            argType = ListingType::Inputs;
         }
         else if ((argTwo == "-i" || argTwo == "-I"))
         {
-			filename = argOne;
-			argType = ListingType::Inputs;
+            filename = argOne;
+            argType = ListingType::Inputs;
         }
 
         if (argType != ListingType::Undefined)
         {
-			std::set<std::string> inputs;
+            std::set<std::string> inputs;
             std::set<std::string> outputs;
 
             if (processScript(filename,inputs,outputs,false))
             {
                 const auto& results = (argType == ListingType::Inputs) ? inputs : outputs;
 
-				for (const auto& i : results)
-				{
-					std::cout << " " << i;
-				}
+                for (const auto& i : results)
+                {
+                    std::cout << " " << i;
+                }
             }
 
             std::cout << std::endl;
